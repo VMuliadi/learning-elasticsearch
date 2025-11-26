@@ -1,6 +1,9 @@
 from elasticsearch import Elasticsearch, exceptions
 from datetime import datetime
+import random
+import string
 import time
+from faker import Faker
 
 
 def connect_es():
@@ -42,7 +45,7 @@ def create_index(es, index_name):
                 "tagihan": {"type": "long"},
                 "va": {"type": "keyword"},
                 "va_status": {"type": "integer"},
-                "@timestamp": {"type": "date"}
+                "@timestamp": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss"}
             }
         }
     }
@@ -66,14 +69,36 @@ def insert_doc(es, index_name, doc_id, body):
 
 
 if __name__ == "__main__":
+    fake = Faker()
     es = connect_es()
+    chars = string.ascii_letters + string.digits
     current_date = datetime.today().strftime("%d-%m-%Y")
+
+    # create elasticsearch index
     index = "training_{}".format(current_date)
     create_index(es, index)
-    insert_doc(es, index, doc_id="1",
-               body={
-                   "title": "",
-                   "tags": "",
-                   "timestamp": ""
-               }
-               )
+
+    for i in range(1000):
+        payment_amount = fake.random_number(digits=5, fix_len=False)
+        insert_doc(es, index, doc_id="{}".format(i),
+                   body={
+                       "billing_type": "c" if random.randint(0, 1) == 0 else "o",
+                       "datetime_expired": fake.date_time_between(start_date='-3h', end_date='now').strftime(
+                           "%Y-%m-%d %H:%M:%S"),
+                       "datetime_payment": fake.date_time_between(start_date='-4h', end_date='now').strftime(
+                           "%Y-%m-%d %H:%M:%S"),
+                       "description": "testing",
+                       "id_user": "{}".format(random.randint(100, 1000)),
+                       "id_va": "{}".format(fake.random_number(digits=6, fix_len=False)),
+                       "mitra": fake.name(),
+                       "name": fake.name(),
+                       "no_rrn": "".join(random.choice(chars) for _ in range(10)),
+                       "payment_amount": payment_amount,
+                       "phone": fake.phone_number(),
+                       "status_core": "{}".format(random.randint(0, 100)),
+                       "tagihan": payment_amount,
+                       "va": "".join(random.choice(chars) for _ in range(8)),
+                       "va_status": random.randint(0, 1),
+                       "@timestamp": datetime.today().strftime("%Y-%m-%d %H:%M:%S")
+                   }
+                   )
