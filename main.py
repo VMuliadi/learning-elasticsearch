@@ -28,8 +28,8 @@ def create_index(es, index_name):
         "mappings": {
             "properties": {
                 "billing_type": {"type": "text"},
-                "datetime_expired": {"type": "keyword"},
-                "datetime_payment": {"type": "keyword"},
+                "datetime_expired": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss"},
+                "datetime_payment": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss"},
                 "description": {"type": "text"},
                 "id_user": {"type": "keyword"},
                 "id_va": {"type": "keyword"},
